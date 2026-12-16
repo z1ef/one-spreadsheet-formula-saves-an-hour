@@ -1,21 +1,21 @@
 import os
 
-ENTRY = """Unpaid invoices in one paste (Excel 365)
-Paste in D2:
-=IFERROR(SORT(UNIQUE(FILTER(A2:A1000,(A2:A1000<>"")*ISNA(MATCH(A2:A1000,B2:B1000,0))))),"All matched")
-When to use: month-end reconciliation - A lists invoices sent, B payments received. It spills unpaid invoices sorted, updating as payments land, replacing ~800 Ctrl+F checks (or VLOOKUP + drag + filter + dedupe + sort, about an hour) with one paste.
-Example
-A: INV-101, INV-102, INV-103, INV-101, (blank)
-B: INV-102, INV-104
+ENTRY = """Month totals that build themselves (Excel 365)
+Pain: month-end = rebuild the pivot, drag SUMIFS for each new month (~45 min x 12 a year).
+Setup: bank/card export in A=Date, B=Amount, headers row 1. Paste in D2:
+=LET(d,FILTER(A2:A5000,A2:A5000<>""),m,SORT(UNIQUE(EOMONTH(d,-1)+1)),HSTACK(TEXT(m,"yyyy-mm"),MAP(m,LAMBDA(x,SUMIFS(B2:B5000,A2:A5000,">="&x,A2:A5000,"<"&EDATE(x,1))))))
+It spills one sorted row per month; new months appear themselves, refunds net in. No dragging, no refresh.
+Example (A|B): 2026-01-03|120, 2026-01-20|80, 2026-02-02|50, 2026-02-15|70, 2026-03-01|200
 D2 spills:
-INV-101
-INV-103
-INV-101 once despite twice in A; blank skipped.
-Error checklist
-- #SPILL!: cells under D2 full; clear them so the list can spill.
-- Paid invoice still shows: its B entry is outside B2:B1000, or IDs differ (trailing space, text 001 vs 1). Extend range; make IDs match exactly.
-- "All matched" is success: FILTER found none, IFERROR turns its #CALC! into those words.
-- Rows past 1000 ignored: raise both 1000s together, keep ranges equal, start row 2 so headers never match."""
+2026-01 | 200
+2026-02 | 120
+2026-03 | 200
+(Jan 120+80=200; Feb 50+70=120.)
+Fix-it checklist
+- #SPILL!: clear whatever sits in D2:E below.
+- #VALUE!: a date is text; retype it or use Data > Text to Columns.
+- Total 0 or short: an amount is text (green triangle); convert to a number.
+- #NAME?: no MAP/HSTACK in your Excel; needs Microsoft 365. Past row 5000: raise both 5000s together."""
 
 def main():
     out_dir = "/output"
